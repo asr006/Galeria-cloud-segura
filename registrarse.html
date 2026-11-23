@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Crear cuenta - Galería Cloud</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="fondo-login">
+  <main class="login">
+    <h2 class="logo">Galería Cloud</h2>
+
+    <h1>Crear cuenta</h1>
+    <p class="subtitulo">Llena tus datos para registrarte.</p>
+
+    <form class="formulario">
+      <p class="campo">Nombre</p>
+      <input type="text" id="nombre" placeholder="Tu nombre" required>
+
+      <p class="campo">Correo electrónico</p>
+      <input type="email" id="correo" placeholder="nombre@correo.com" required>
+
+      <p class="campo">Contraseña</p>
+      <input type="password" id="clave" placeholder="Crea una contraseña" required>
+
+      <button type="submit" class="boton">Registrarse</button>
+    </form>
+
+    <p>¿Ya tienes cuenta? <a href="index.html">Inicia sesión</a></p>
+  </main>
+
+  <script>
+    const API_URL = "http://localhost:8000"
+
+    const formulario = document.querySelector(".formulario")
+
+    formulario.addEventListener("submit", (evento) => {
+      evento.preventDefault()
+
+      fetch(`${API_URL}/usuarios/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          nombre: document.querySelector("#nombre").value,
+          correo: document.querySelector("#correo").value,
+          clave: document.querySelector("#clave").value
+        })
+      })
+        .then(res => res.json())
+        .then(() => {
+          alert("Cuenta creada, ahora inicia sesión")
+          window.location.href = "index.html"
+        })
+    })
+  </script>
+</body>
+</html>

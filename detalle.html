@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Detalle de imagen - Galería Cloud</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="contenedor">
+    <aside class="menu">
+      <h2>Galería Cloud</h2>
+      <nav>
+        <ul>
+          <li><a href="index.html">Inicio</a></li>
+          <li><a href="galeria.html">Galería de imágenes</a></li>
+          <li><a href="registro.html">Registro de imágenes</a></li>
+          <li><a href="detalle.html" class="activo">Detalle de imagen</a></li>
+          <li><a href="usuarios.html">Gestión de usuarios</a></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <main class="contenido">
+      <h1>Detalle de la imagen</h1>
+
+      <div class="dos-columnas">
+        <img class="cuadro foto" alt="Imagen">
+
+        <div class="formulario datos">
+          <p><b>Título:</b> <span class="titulo"></span></p>
+          <p><b>Categoría:</b> <span class="categoria"></span></p>
+          <p><b>Descripción:</b> <span class="descripcion"></span></p>
+          <p><b>Subido por:</b> <span class="autor"></span></p>
+          <p><b>Fecha:</b> <span class="fecha"></span></p>
+
+          <a href="registro.html" class="boton">Registrar otra imagen</a>
+          <a href="galeria.html" class="boton">Volver a la galería</a>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const API_URL = "http://localhost:8000"
+    const imagenId = new URLSearchParams(window.location.search).get("id")
+
+    const foto = document.querySelector(".foto")
+    const titulo = document.querySelector(".titulo")
+    const categoria = document.querySelector(".categoria")
+    const descripcion = document.querySelector(".descripcion")
+    const autor = document.querySelector(".autor")
+    const fecha = document.querySelector(".fecha")
+
+    if (imagenId) {
+      fetch(`${API_URL}/imagenes/${imagenId}`)
+        .then(res => res.json())
+        .then(imagen => {
+          foto.src = imagen.url
+          foto.alt = imagen.titulo
+          titulo.textContent = imagen.titulo
+          categoria.textContent = imagen.categoria
+          descripcion.textContent = imagen.descripcion
+          autor.textContent = imagen.autor
+          fecha.textContent = imagen.fecha
+        })
+    }
+  </script>
+</body>
+</html>

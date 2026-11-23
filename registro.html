@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Registro de imágenes - Galería Cloud</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="contenedor">
+    <aside class="menu">
+      <h2>Galería Cloud</h2>
+      <nav>
+        <ul>
+          <li><a href="index.html">Inicio</a></li>
+          <li><a href="galeria.html">Galería de imágenes</a></li>
+          <li><a href="registro.html" class="activo">Registro de imágenes</a></li>
+          <li><a href="detalle.html">Detalle de imagen</a></li>
+          <li><a href="usuarios.html">Gestión de usuarios</a></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <main class="contenido">
+      <h1>Registrar nueva imagen</h1>
+
+      <div class="dos-columnas">
+        <div class="cuadro"></div>
+
+        <form class="formulario">
+          <p class="campo">Título</p>
+          <input type="text" id="titulo" placeholder="Nombre de la imagen" required>
+
+          <p class="campo">Link de la imagen</p>
+          <input type="url" id="url" placeholder="https://..." required>
+
+          <p class="campo">Categoría</p>
+          <select id="categoria" required>
+            <option value="">Selecciona la categoría</option>
+            <option>Académico</option>
+            <option>Eventos</option>
+            <option>Proyectos</option>
+            <option>Vinculación</option>
+          </select>
+
+          <p class="campo">Descripción</p>
+          <textarea id="descripcion" rows="4" placeholder="Descripción de la imagen" required></textarea>
+
+          <p class="campo">Subido por</p>
+          <input type="text" id="autor" placeholder="Tu nombre" required>
+
+          <button type="submit" class="boton">Registrar</button>
+        </form>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const API_URL = "http://localhost:8000"
+
+    const formulario = document.querySelector(".formulario")
+    const inputTitulo = document.querySelector("#titulo")
+    const inputUrl = document.querySelector("#url")
+    const inputCategoria = document.querySelector("#categoria")
+    const inputDescripcion = document.querySelector("#descripcion")
+    const inputAutor = document.querySelector("#autor")
+
+    formulario.addEventListener("submit", (evento) => {
+      evento.preventDefault()
+
+      fetch(`${API_URL}/imagenes/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          titulo: inputTitulo.value,
+          url: inputUrl.value,
+          categoria: inputCategoria.value,
+          descripcion: inputDescripcion.value,
+          autor: inputAutor.value
+        })
+      })
+        .then(res => res.json())
+        .then(imagen => {
+          window.location.href = `detalle.html?id=${imagen.id}`
+        })
+    })
+  </script>
+</body>
+</html>

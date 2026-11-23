@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Galería de imágenes - Galería Cloud</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="contenedor">
+    <aside class="menu">
+      <h2>Galería Cloud</h2>
+      <nav>
+        <ul>
+          <li><a href="index.html">Inicio</a></li>
+          <li><a href="galeria.html" class="activo">Galería de imágenes</a></li>
+          <li><a href="registro.html">Registro de imágenes</a></li>
+          <li><a href="detalle.html">Detalle de imagen</a></li>
+          <li><a href="usuarios.html">Gestión de usuarios</a></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <main class="contenido">
+      <h1>Galería de imágenes</h1>
+
+      <div class="filtros">
+        <input type="search" placeholder="Buscar imagen...">
+        <select class="categorias">
+          <option value="">Todas las categorías</option>
+          <option>Académico</option>
+          <option>Eventos</option>
+          <option>Proyectos</option>
+          <option>Vinculación</option>
+        </select>
+      </div>
+
+      <section class="tarjetas"></section>
+    </main>
+  </div>
+
+  <script>
+    const API_URL = "http://localhost:8000"
+
+    const tarjetas = document.querySelector(".tarjetas")
+    const selectCategorias = document.querySelector(".categorias")
+
+    const cargarImagenes = (categoria) => {
+      fetch(`${API_URL}/imagenes/?categoria=${categoria}`)
+        .then(res => res.json())
+        .then(imagenes => {
+          tarjetas.textContent = ""
+
+          imagenes.forEach(imagen => {
+            const tarjeta = document.createElement("article")
+            const foto = document.createElement("img")
+            const titulo = document.createElement("h3")
+            const categoria = document.createElement("p")
+            const autor = document.createElement("p")
+            const enlace = document.createElement("a")
+
+            tarjeta.className = "tarjeta"
+            foto.src = imagen.url
+            foto.alt = imagen.titulo
+            titulo.textContent = imagen.titulo
+            categoria.textContent = `Categoría: ${imagen.categoria}`
+            autor.textContent = `Autor: ${imagen.autor}`
+            enlace.href = `detalle.html?id=${imagen.id}`
+            enlace.textContent = "Ver detalle"
+
+            tarjeta.appendChild(foto)
+            tarjeta.appendChild(titulo)
+            tarjeta.appendChild(categoria)
+            tarjeta.appendChild(autor)
+            tarjeta.appendChild(enlace)
+
+            tarjetas.appendChild(tarjeta)
+          })
+        })
+    }
+
+    selectCategorias.addEventListener("change", () => {
+      cargarImagenes(selectCategorias.value)
+    })
+
+    cargarImagenes("")
+  </script>
+</body>
+</html>

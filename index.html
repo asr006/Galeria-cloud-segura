@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Iniciar sesión - Galería Cloud</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="fondo-login">
+  <main class="login">
+    <h2 class="logo">Galería Cloud</h2>
+
+    <h1>Te damos la bienvenida</h1>
+    <p class="subtitulo">Accede a tu cuenta para continuar.</p>
+
+    <form class="formulario">
+      <p class="campo">Correo electrónico</p>
+      <input type="email" id="correo" placeholder="nombre@correo.com" required>
+
+      <p class="campo">Contraseña</p>
+      <input type="password" id="clave" placeholder="Introduce tu contraseña" required>
+
+      <button type="submit" class="boton">Iniciar sesión</button>
+    </form>
+
+    <p>¿No tienes cuenta? <a href="registrarse.html">Regístrate</a></p>
+  </main>
+
+  <script>
+    const API_URL = "http://localhost:8000"
+
+    const formulario = document.querySelector(".formulario")
+
+    formulario.addEventListener("submit", (evento) => {
+      evento.preventDefault()
+
+      fetch(`${API_URL}/usuarios/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          correo: document.querySelector("#correo").value,
+          clave: document.querySelector("#clave").value
+        })
+      })
+        .then(res => {
+          if (res.ok) {
+            window.location.href = "galeria.html"
+          } else {
+            alert("Correo o contraseña incorrectos")
+          }
+        })
+    })
+  </script>
+</body>
+</html>
