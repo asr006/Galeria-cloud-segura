@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Galería de imágenes - Galería Cloud</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+</head>
+<body>
+  <div class="contenedor">
+    <aside class="menu">
+      <h2>Galería Cloud</h2>
+      <nav>
+        <ul>
+          <li><a href="galeria.html" class="activo">Galería de imágenes</a></li>
+          <li class="solo-editor"><a href="registro.html">Registro de imágenes</a></li>
+          <li><a href="detalle.html">Detalle de imagen</a></li>
+          <li class="solo-admin"><a href="usuarios.html">Gestión de usuarios</a></li>
+          <li><a href="#" id="cerrar-sesion">Cerrar sesión</a></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <main class="contenido">
+      <h1>Galería de imágenes</h1>
+
+      <div class="filtros">
+        <input type="search" id="buscador" placeholder="Buscar imagen...">
+        <select class="categorias">
+          <option value="">Todas las categorías</option>
+        </select>
+      </div>
+
+      <p class="estado"></p>
+      <section class="tarjetas"></section>
+    </main>
+  </div>
+
+  <script>
+    const API_URL = "http://localhost:8000"
+    const token = localStorage.getItem("token")
+    const rol = localStorage.getItem("rol")
+
+    const cerrarSesion = () => {
+      localStorage.removeItem("token")
+      localStorage.removeItem("rol")
+      window.location.replace("index.html")
+    }
+
+    if (!token) {
+      cerrarSesion()
+    }
+
+    $.ajaxSetup({
+      headers: { Authorization: `Bearer ${token}` }
+    })
+
+    $(document).ajaxError((evento, respuesta) => {
+      if (respuesta.status === 401) {
+        cerrarSesion()
+      }
+    })
+
+    if (rol === "Visitante") {
+      $(".solo-editor").hide()
+    }
+
+    if (rol !== "Administrador") {
+      $(".solo-admin").hide()
+    }
+
+    $("#cerrar-sesion").on("click", (evento) => {
+      evento.preventDefault()
+      $.post(`${API_URL}/usuarios/logout`).always(cerrarSesion)
+    })
+
+    let imagenes = []
+
+    const mostrarImagenes = () => {
+      const texto = $("#buscador").val().toLowerCase()
+
+      const encontradas = imagenes.filter(imagen =>
+        imagen.titulo.toLowerCase().includes(texto) ||
+        imagen.descripcion.toLowerCase().includes(texto)
+      )
+
+      $(".tarjetas").empty()
+
+      if (encontradas.length === 0) {
+        $(".estado").text("No se encontraron imágenes")
+        return
+      }
+
+      $(".estado").text("")
+
+      encontradas.forEach(imagen => {
+        const tarjeta = $("<article>").addClass("tarjeta")
+
+        tarjeta.append($("<img>").attr("src", imagen.url).attr("alt", imagen.titulo))
+        tarjeta.append($("<h3>").text(imagen.titulo))
+        tarjeta.append($("<p>").text(`Categoría: ${imagen.categoria}`))
+        tarjeta.append($("<p>").text(imagen.descripcion))
+        tarjeta.append($("<a>").attr("href", `detalle.html?id=${imagen.id}`).text("Ver detalle"))
+
+        $(".tarjetas").append(tarjeta)
+      })
+    }
+
+    const cargarImagenes = () => {
+      $(".tarjetas").empty()
+      $(".estado").text("Cargando imágenes...")
+
+      $.get(`${API_URL}/imagenes/`, { categoria: $(".categorias").val() })
+        .done(datos => {
+          imagenes = datos
+          mostrarImagenes()
+        })
+        .fail(() => {
+          $(".estado").text("No se pudo conectar con la API, revisa que esté encendida")
+        })
+    }
+
+    $.get(`${API_URL}/categorias/`).done(categorias => {
+      categorias.forEach(categoria => {
+        $(".categorias").append($("<option>").text(categoria.nombre))
+      })
+    })
+
+    $(".categorias").on("change", cargarImagenes)
+    $("#buscador").on("input", mostrarImagenes)
+
+    cargarImagenes()
+  </script>
+</body>
+</html>

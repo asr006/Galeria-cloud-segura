@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Crear cuenta - Galería Cloud</title>
   <link rel="stylesheet" href="style.css">
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 </head>
 <body class="fondo-login">
   <main class="login">
@@ -21,8 +22,9 @@
       <input type="email" id="correo" placeholder="nombre@correo.com" required>
 
       <p class="campo">Contraseña</p>
-      <input type="password" id="clave" placeholder="Crea una contraseña" required>
+      <input type="password" id="clave" placeholder="Mínimo 8 caracteres" minlength="8" required>
 
+      <p class="mensaje"></p>
       <button type="submit" class="boton">Registrarse</button>
     </form>
 
@@ -32,24 +34,31 @@
   <script>
     const API_URL = "http://localhost:8000"
 
-    const formulario = document.querySelector(".formulario")
-
-    formulario.addEventListener("submit", (evento) => {
+    $(".formulario").on("submit", (evento) => {
       evento.preventDefault()
 
-      fetch(`${API_URL}/usuarios/`, {
+      $(".mensaje").text("Creando cuenta...")
+
+      $.ajax({
+        url: `${API_URL}/usuarios/`,
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          nombre: document.querySelector("#nombre").value,
-          correo: document.querySelector("#correo").value,
-          clave: document.querySelector("#clave").value
+        contentType: "application/json",
+        data: JSON.stringify({
+          nombre: $("#nombre").val(),
+          correo: $("#correo").val(),
+          clave: $("#clave").val()
         })
       })
-        .then(res => res.json())
-        .then(() => {
+        .done(() => {
           alert("Cuenta creada, ahora inicia sesión")
           window.location.href = "index.html"
+        })
+        .fail(respuesta => {
+          if (respuesta.status === 400) {
+            $(".mensaje").text("No se pudo crear la cuenta, revisa si el correo ya está registrado")
+          } else {
+            $(".mensaje").text("No se pudo conectar con la API, revisa que esté encendida")
+          }
         })
     })
   </script>

@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Iniciar sesión - Galería Cloud</title>
   <link rel="stylesheet" href="style.css">
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 </head>
 <body class="fondo-login">
   <main class="login">
@@ -20,6 +21,7 @@
       <p class="campo">Contraseña</p>
       <input type="password" id="clave" placeholder="Introduce tu contraseña" required>
 
+      <p class="mensaje"></p>
       <button type="submit" class="boton">Iniciar sesión</button>
     </form>
 
@@ -29,24 +31,30 @@
   <script>
     const API_URL = "http://localhost:8000"
 
-    const formulario = document.querySelector(".formulario")
-
-    formulario.addEventListener("submit", (evento) => {
+    $(".formulario").on("submit", (evento) => {
       evento.preventDefault()
 
-      fetch(`${API_URL}/usuarios/login`, {
+      $(".mensaje").text("Iniciando sesión...")
+
+      $.ajax({
+        url: `${API_URL}/usuarios/login`,
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          correo: document.querySelector("#correo").value,
-          clave: document.querySelector("#clave").value
+        contentType: "application/json",
+        data: JSON.stringify({
+          correo: $("#correo").val(),
+          clave: $("#clave").val()
         })
       })
-        .then(res => {
-          if (res.ok) {
-            window.location.href = "galeria.html"
+        .done(sesion => {
+          localStorage.setItem("token", sesion.token)
+          localStorage.setItem("rol", sesion.rol)
+          window.location.href = "galeria.html"
+        })
+        .fail(respuesta => {
+          if (respuesta.status === 401) {
+            $(".mensaje").text("Correo o contraseña incorrectos")
           } else {
-            alert("Correo o contraseña incorrectos")
+            $(".mensaje").text("No se pudo conectar con la API, revisa que esté encendida")
           }
         })
     })

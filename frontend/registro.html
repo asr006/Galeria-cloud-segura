@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Registro de imágenes - Galería Cloud</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+</head>
+<body>
+  <div class="contenedor">
+    <aside class="menu">
+      <h2>Galería Cloud</h2>
+      <nav>
+        <ul>
+          <li><a href="galeria.html">Galería de imágenes</a></li>
+          <li class="solo-editor"><a href="registro.html" class="activo">Registro de imágenes</a></li>
+          <li><a href="detalle.html">Detalle de imagen</a></li>
+          <li class="solo-admin"><a href="usuarios.html">Gestión de usuarios</a></li>
+          <li><a href="#" id="cerrar-sesion">Cerrar sesión</a></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <main class="contenido">
+      <h1>Registrar nueva imagen</h1>
+
+      <div class="dos-columnas">
+        <div class="cuadro"></div>
+
+        <form class="formulario">
+          <p class="campo">Título</p>
+          <input type="text" id="titulo" placeholder="Nombre de la imagen">
+
+          <p class="campo">Imagen</p>
+          <input type="file" id="archivo" accept="image/jpeg,image/png,image/webp">
+
+          <p class="campo">Categoría</p>
+          <select id="categoria"></select>
+
+          <p class="campo">Nueva categoría</p>
+          <div class="nueva-categoria">
+            <input type="text" id="nueva-categoria" maxlength="50" placeholder="Nombre de la categoría">
+            <button type="button" id="crear-categoria" class="boton">Crear</button>
+          </div>
+
+          <p class="campo">Descripción</p>
+          <textarea id="descripcion" rows="4" placeholder="Descripción de la imagen"></textarea>
+
+          <p class="campo">Subido por</p>
+          <input type="text" id="autor" placeholder="Tu nombre">
+
+          <p class="mensaje"></p>
+          <button type="submit" class="boton" id="registrar">Registrar</button>
+        </form>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const API_URL = "http://localhost:8000"
+    const token = localStorage.getItem("token")
+    const rol = localStorage.getItem("rol")
+
+    const cerrarSesion = () => {
+      localStorage.removeItem("token")
+      localStorage.removeItem("rol")
+      window.location.replace("index.html")
+    }
+
+    if (!token) {
+      cerrarSesion()
+    }
+
+    $.ajaxSetup({
+      headers: { Authorization: `Bearer ${token}` }
+    })
+
+    $(document).ajaxError((evento, respuesta) => {
+      if (respuesta.status === 401) {
+        cerrarSesion()
+      }
+    })
+
+    if (rol === "Visitante") {
+      $(".solo-editor").hide()
+    }
+
+    if (rol !== "Administrador") {
+      $(".solo-admin").hide()
+    }
+
+    $("#cerrar-sesion").on("click", (evento) => {
+      evento.preventDefault()
+      $.post(`${API_URL}/usuarios/logout`).always(cerrarSesion)
+    })
+
+    if (rol !== "Administrador" && rol !== "Editor") {
+      window.location.replace("galeria.html")
+    }
+
+    const cargarCategorias = (seleccionada) => {
+      $.get(`${API_URL}/categorias/`)
+        .done(categorias => {
+          $("#categoria").empty()
+          $("#categoria").append($("<option>").val("").text("Selecciona la categoría"))
+
+          categorias.forEach(categoria => {
+            $("#categoria").append($("<option>").text(categoria.nombre))
+          })
+
+          $("#categoria").val(seleccionada)
+        })
+        .fail(() => {
+          $(".mensaje").text("No se pudieron cargar las categorías, revisa que la API esté encendida")
+        })
+    }
+
+    $("#crear-categoria").on("click", () => {
+      $.ajax({
+        url: `${API_URL}/categorias/`,
+        method: "POST",
+        contentType: "application/json",
+        data: JSON.stringify({ nombre: $("#nueva-categoria").val() })
+      })
+        .done(categoria => {
+          $("#nueva-categoria").val("")
+          cargarCategorias(categoria.nombre)
+        })
+        .fail(() => {
+          alert("Escribe un nombre que no exista")
+        })
+    })
+
+    $("#archivo").on("change", () => {
+      const archivo = $("#archivo")[0].files[0]
+      $(".cuadro").empty()
+
+      if (archivo) {
+        $(".cuadro").append($("<img>").attr("src", URL.createObjectURL(archivo)).attr("alt", "Vista previa"))
+      }
+    })
+
+    const validar = () => {
+      const archivo = $("#archivo")[0].files[0]
+
+      if ($("#titulo").val().trim() === "") {
+        return "Escribe el título de la imagen"
+      }
+      if (!archivo) {
+        return "Selecciona una imagen"
+      }
+      if (!["image/jpeg", "image/png", "image/webp"].includes(archivo.type)) {
+        return "Solo se permiten imágenes JPG, PNG o WEBP"
+      }
+      if (archivo.size > 5 * 1024 * 1024) {
+        return "La imagen no puede pesar más de 5 MB"
+      }
+      if ($("#categoria").val() === "") {
+        return "Selecciona una categoría"
+      }
+      if ($("#descripcion").val().trim() === "") {
+        return "Escribe una descripción"
+      }
+      if ($("#autor").val().trim() === "") {
+        return "Escribe quién sube la imagen"
+      }
+      return ""
+    }
+
+    $(".formulario").on("submit", (evento) => {
+      evento.preventDefault()
+
+      const error = validar()
+      if (error) {
+        $(".mensaje").text(error)
+        return
+      }
+
+      const datos = new FormData()
+      datos.append("titulo", $("#titulo").val().trim())
+      datos.append("archivo", $("#archivo")[0].files[0])
+      datos.append("categoria", $("#categoria").val())
+      datos.append("descripcion", $("#descripcion").val().trim())
+      datos.append("autor", $("#autor").val().trim())
+
+      $(".mensaje").text("Subiendo imagen...")
+      $("#registrar").prop("disabled", true)
+
+      $.ajax({
+        url: `${API_URL}/imagenes/`,
+        method: "POST",
+        data: datos,
+        processData: false,
+        contentType: false
+      })
+        .done(() => {
+          alert("Imagen registrada correctamente")
+          window.location.href = "galeria.html"
+        })
+        .fail(respuesta => {
+          if (respuesta.responseJSON) {
+            $(".mensaje").text(respuesta.responseJSON.detail)
+          } else {
+            $(".mensaje").text("No se pudo conectar con la API, revisa que esté encendida")
+          }
+          $("#registrar").prop("disabled", false)
+        })
+    })
+
+    cargarCategorias("")
+  </script>
+</body>
+</html>

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gestión de usuarios - Galería Cloud</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+</head>
+<body>
+  <div class="contenedor">
+    <aside class="menu">
+      <h2>Galería Cloud</h2>
+      <nav>
+        <ul>
+          <li><a href="galeria.html">Galería de imágenes</a></li>
+          <li class="solo-editor"><a href="registro.html">Registro de imágenes</a></li>
+          <li><a href="detalle.html">Detalle de imagen</a></li>
+          <li class="solo-admin"><a href="usuarios.html" class="activo">Gestión de usuarios</a></li>
+          <li><a href="#" id="cerrar-sesion">Cerrar sesión</a></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <main class="contenido">
+      <h1>Gestión de usuarios</h1>
+
+      <p class="estado"></p>
+
+      <div class="tabla-caja">
+        <table>
+          <thead>
+            <tr>
+              <th>Nombre</th>
+              <th>Correo electrónico</th>
+              <th>Rol</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody class="lista-usuarios"></tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const API_URL = "http://localhost:8000"
+    const token = localStorage.getItem("token")
+    const rol = localStorage.getItem("rol")
+
+    const cerrarSesion = () => {
+      localStorage.removeItem("token")
+      localStorage.removeItem("rol")
+      window.location.replace("index.html")
+    }
+
+    if (!token) {
+      cerrarSesion()
+    }
+
+    $.ajaxSetup({
+      headers: { Authorization: `Bearer ${token}` }
+    })
+
+    $(document).ajaxError((evento, respuesta) => {
+      if (respuesta.status === 401) {
+        cerrarSesion()
+      }
+    })
+
+    if (rol === "Visitante") {
+      $(".solo-editor").hide()
+    }
+
+    if (rol !== "Administrador") {
+      $(".solo-admin").hide()
+    }
+
+    $("#cerrar-sesion").on("click", (evento) => {
+      evento.preventDefault()
+      $.post(`${API_URL}/usuarios/logout`).always(cerrarSesion)
+    })
+
+    if (rol !== "Administrador") {
+      window.location.replace("galeria.html")
+    }
+
+    $(".estado").text("Cargando usuarios...")
+
+    $.get(`${API_URL}/usuarios/`)
+      .done(usuarios => {
+        $(".estado").text("")
+
+        usuarios.forEach(usuario => {
+          const selectRol = $("<select>")
+
+          ;["Administrador", "Editor", "Visitante"].forEach(opcionRol => {
+            selectRol.append($("<option>").text(opcionRol))
+          })
+          selectRol.val(usuario.rol)
+
+          selectRol.on("change", () => {
+            $.ajax({
+              url: `${API_URL}/usuarios/${usuario.id}/rol`,
+              method: "PATCH",
+              contentType: "application/json",
+              data: JSON.stringify({ rol: selectRol.val() })
+            })
+              .done(() => {
+                usuario.rol = selectRol.val()
+              })
+              .fail(respuesta => {
+                selectRol.val(usuario.rol)
+                if (respuesta.responseJSON) {
+                  alert(respuesta.responseJSON.detail)
+                } else {
+                  alert("No se pudo conectar con la API")
+                }
+              })
+          })
+
+          const fila = $("<tr>")
+          fila.append($("<td>").text(usuario.nombre))
+          fila.append($("<td>").text(usuario.correo))
+          fila.append($("<td>").append(selectRol))
+          fila.append($("<td>").text(usuario.estado))
+
+          $(".lista-usuarios").append(fila)
+        })
+      })
+      .fail(() => {
+        $(".estado").text("No se pudo conectar con la API, revisa que esté encendida")
+      })
+  </script>
+</body>
+</html>

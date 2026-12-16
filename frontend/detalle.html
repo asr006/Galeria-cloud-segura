@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Detalle de imagen - Galería Cloud</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+</head>
+<body>
+  <div class="contenedor">
+    <aside class="menu">
+      <h2>Galería Cloud</h2>
+      <nav>
+        <ul>
+          <li><a href="galeria.html">Galería de imágenes</a></li>
+          <li class="solo-editor"><a href="registro.html">Registro de imágenes</a></li>
+          <li><a href="detalle.html" class="activo">Detalle de imagen</a></li>
+          <li class="solo-admin"><a href="usuarios.html">Gestión de usuarios</a></li>
+          <li><a href="#" id="cerrar-sesion">Cerrar sesión</a></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <main class="contenido">
+      <h1>Detalle de la imagen</h1>
+
+      <p class="estado"></p>
+
+      <div class="dos-columnas">
+        <img class="cuadro foto" alt="Imagen">
+
+        <div class="formulario datos">
+          <p><b>Título:</b> <span class="titulo"></span></p>
+          <p><b>Categoría:</b> <span class="categoria"></span></p>
+          <p><b>Descripción:</b> <span class="descripcion"></span></p>
+          <p><b>Subido por:</b> <span class="autor"></span></p>
+          <p><b>Fecha:</b> <span class="fecha"></span></p>
+
+          <a href="registro.html" class="boton solo-editor">Registrar otra imagen</a>
+          <a href="galeria.html" class="boton">Volver a la galería</a>
+        </div>
+      </div>
+
+      <h2 class="seccion">Otras imágenes de la categoría</h2>
+      <section class="tarjetas relacionadas"></section>
+    </main>
+  </div>
+
+  <script>
+    const API_URL = "http://localhost:8000"
+    const token = localStorage.getItem("token")
+    const rol = localStorage.getItem("rol")
+
+    const cerrarSesion = () => {
+      localStorage.removeItem("token")
+      localStorage.removeItem("rol")
+      window.location.replace("index.html")
+    }
+
+    if (!token) {
+      cerrarSesion()
+    }
+
+    $.ajaxSetup({
+      headers: { Authorization: `Bearer ${token}` }
+    })
+
+    $(document).ajaxError((evento, respuesta) => {
+      if (respuesta.status === 401) {
+        cerrarSesion()
+      }
+    })
+
+    if (rol === "Visitante") {
+      $(".solo-editor").hide()
+    }
+
+    if (rol !== "Administrador") {
+      $(".solo-admin").hide()
+    }
+
+    $("#cerrar-sesion").on("click", (evento) => {
+      evento.preventDefault()
+      $.post(`${API_URL}/usuarios/logout`).always(cerrarSesion)
+    })
+
+    const imagenId = new URLSearchParams(window.location.search).get("id")
+
+    $(".seccion").hide()
+
+    const cargarRelacionadas = (imagen) => {
+      $.get(`${API_URL}/imagenes/`, { categoria: imagen.categoria }).done(imagenes => {
+        const otras = imagenes.filter(otra => otra.id !== imagen.id)
+
+        if (otras.length === 0) {
+          return
+        }
+
+        $(".seccion").show()
+
+        otras.forEach(otra => {
+          const tarjeta = $("<article>").addClass("tarjeta")
+
+          tarjeta.append($("<img>").attr("src", otra.url).attr("alt", otra.titulo))
+          tarjeta.append($("<h3>").text(otra.titulo))
+          tarjeta.append($("<a>").attr("href", `detalle.html?id=${otra.id}`).text("Ver detalle"))
+
+          $(".relacionadas").append(tarjeta)
+        })
+      })
+    }
+
+    if (!imagenId) {
+      $(".dos-columnas").hide()
+      $(".estado").text("Selecciona una imagen desde la galería para ver su detalle")
+    } else {
+      $(".dos-columnas").hide()
+      $(".estado").text("Cargando imagen...")
+
+      $.get(`${API_URL}/imagenes/${imagenId}`)
+        .done(imagen => {
+          $(".estado").text("")
+          $(".dos-columnas").show()
+
+          $(".foto").attr("src", imagen.url).attr("alt", imagen.titulo)
+          $(".titulo").text(imagen.titulo)
+          $(".categoria").text(imagen.categoria)
+          $(".descripcion").text(imagen.descripcion)
+          $(".autor").text(imagen.autor)
+          $(".fecha").text(imagen.fecha)
+
+          cargarRelacionadas(imagen)
+        })
+        .fail(respuesta => {
+          if (respuesta.status === 404) {
+            $(".estado").text("La imagen no fue encontrada")
+          } else {
+            $(".estado").text("No se pudo conectar con la API, revisa que esté encendida")
+          }
+        })
+    }
+  </script>
+</body>
+</html>
