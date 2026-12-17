@@ -3,12 +3,17 @@ import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, status
+import jwt
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlmodel import select
 
+from auditoria import registrar
+from config import JWT_EXPIRE_MINUTES, JWT_SECRET_KEY
 from db import SessionDep
 from models import Sesiones, Usuarios
+
+ALGORITMO = "HS256"
 
 bearer = HTTPBearer(auto_error=False)
 
@@ -17,17 +22,37 @@ def cifrar_token(token: str):
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+def ahora_utc():
+    return datetime.now(timezone.utc)
+
+
 def crear_sesion(usuario: Usuarios, session):
-    token = secrets.token_urlsafe(32)
+    jti = secrets.token_urlsafe(16)
+    emitido = datetime.now(timezone.utc)
+    expira = emitido + timedelta(minutes=JWT_EXPIRE_MINUTES)
     session.add(
         Sesiones(
-            token=cifrar_token(token),
+            token=cifrar_token(jti),
             usuario_id=usuario.id,
-            expira=datetime.now(timezone.utc) + timedelta(hours=8),
+            expira=expira,
         )
     )
     session.commit()
-    return token
+    return jwt.encode(
+        {"sub": str(usuario.id), "rol": usuario.rol, "jti": jti, "iat": emitido, "exp": expira},
+        JWT_SECRET_KEY,
+        algorithm=ALGORITMO,
+    )
+
+
+def buscar_sesion(token: str, session):
+    try:
+        datos = jwt.decode(token, JWT_SECRET_KEY, algorithms=[ALGORITMO])
+    except jwt.PyJWTError:
+        return None
+    return session.exec(
+        select(Sesiones).where(Sesiones.token == cifrar_token(datos.get("jti", "")))
+    ).first()
 
 
 def usuario_actual(
@@ -40,10 +65,8 @@ def usuario_actual(
     if not credenciales:
         raise error
 
-    sesion = session.exec(
-        select(Sesiones).where(Sesiones.token == cifrar_token(credenciales.credentials))
-    ).first()
-    if not sesion or sesion.expira < datetime.now(timezone.utc):
+    sesion = buscar_sesion(credenciales.credentials, session)
+    if not sesion:
         raise error
 
     usuario = session.get(Usuarios, sesion.usuario_id)
@@ -56,10 +79,19 @@ UsuarioDep = Annotated[Usuarios, Depends(usuario_actual)]
 
 
 def requiere_rol(*roles: str):
-    def verificar(usuario: UsuarioDep):
+    def verificar(usuario: UsuarioDep, request: Request):
         if usuario.rol not in roles:
+            registrar(
+                "RBAC_DENIED",
+                request,
+                user=usuario.correo,
+                role=usuario.rol,
+                endpoint=f"{request.method} {request.url.path}",
+                status=403,
+            )
             raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN, detail="No tienes permiso"
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Acceso denegado: se requiere rol {' o '.join(roles)} para esta operación",
             )
         return usuario
 

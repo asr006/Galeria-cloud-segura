@@ -38,6 +38,7 @@
           <p><b>Fecha:</b> <span class="fecha"></span></p>
 
           <a href="registro.html" class="boton solo-editor">Registrar otra imagen</a>
+          <a href="#" class="boton solo-admin" id="eliminar">Eliminar imagen</a>
           <a href="galeria.html" class="boton">Volver a la galería</a>
         </div>
       </div>
@@ -86,6 +87,27 @@
     })
 
     const imagenId = new URLSearchParams(window.location.search).get("id")
+
+    $("#eliminar").on("click", (evento) => {
+      evento.preventDefault()
+
+      if (!confirm("¿Seguro que quieres eliminar esta imagen?")) {
+        return
+      }
+
+      $.ajax({ url: `${API_URL}/imagenes/${imagenId}`, method: "DELETE" })
+        .done(() => {
+          alert("Imagen eliminada")
+          window.location.href = "galeria.html"
+        })
+        .fail(respuesta => {
+          if (respuesta.status === 403) {
+            $(".estado").text("No tienes permiso para eliminar imágenes")
+          } else if (respuesta.status !== 401) {
+            $(".estado").text("No se pudo eliminar la imagen")
+          }
+        })
+    })
 
     $(".seccion").hide()
 

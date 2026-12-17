@@ -5,16 +5,15 @@ import boto3
 from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
 from sqlmodel import select
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile, status
 
+from auditoria import registrar
+from config import BUCKET_IMAGENES, PRESIGNED_URL_TTL_SECONDS, REGION
 from db import SessionDep
-from models import Categorias, Imagenes
+from models import Categorias, Imagenes, Usuarios
 from seguridad import UsuarioDep, requiere_rol
 
-BUCKET_IMAGENES = "galeria-cloud-segura-imagenes"
-REGION = "us-east-1"
 TAMANO_MAXIMO = 5 * 1024 * 1024
-DURACION_LINK = 3600
 
 s3 = boto3.client("s3", region_name=REGION, config=Config(signature_version="s3v4"))
 
@@ -38,7 +37,7 @@ def con_link(imagen: Imagenes):
             datos["url"] = s3.generate_presigned_url(
                 "get_object",
                 Params={"Bucket": BUCKET_IMAGENES, "Key": imagen.url},
-                ExpiresIn=DURACION_LINK,
+                ExpiresIn=PRESIGNED_URL_TTL_SECONDS,
             )
         except (BotoCoreError, ClientError):
             datos["url"] = ""
@@ -63,9 +62,11 @@ def get_imagen_by_id(imagen_id: int, session: SessionDep, usuario: UsuarioDep):
     return con_link(imagen_db)
 
 
-@router.post("/", dependencies=[requiere_rol("Administrador", "Editor")])
+@router.post("/")
 def create_imagen(
     session: SessionDep,
+    request: Request,
+    editor: Usuarios = requiere_rol("Administrador", "Editor"),
     titulo: str = Form(),
     categoria: str = Form(),
     descripcion: str = Form(),
@@ -116,4 +117,32 @@ def create_imagen(
     session.add(imagen)
     session.commit()
     session.refresh(imagen)
+    registrar("IMAGE_UPLOADED", request, user=editor.correo, image_id=imagen.id, key=nombre, status=200)
     return con_link(imagen)
+
+
+@router.delete("/{imagen_id}")
+def delete_imagen(
+    imagen_id: int,
+    session: SessionDep,
+    request: Request,
+    admin: Usuarios = requiere_rol("Administrador"),
+):
+    imagen = session.get(Imagenes, imagen_id)
+    if not imagen:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="La imagen no fue encontrada"
+        )
+
+    if not imagen.url.startswith("http"):
+        try:
+            s3.delete_object(Bucket=BUCKET_IMAGENES, Key=imagen.url)
+        except (BotoCoreError, ClientError):
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY, detail="No se pudo eliminar la imagen de S3"
+            )
+
+    session.delete(imagen)
+    session.commit()
+    registrar("IMAGE_DELETED", request, user=admin.correo, image_id=imagen_id, key=imagen.url, status=200)
+    return {"mensaje": "Imagen eliminada"}

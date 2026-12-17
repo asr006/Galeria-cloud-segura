@@ -2,3 +2,5 @@ fastapi[standard]
 sqlmodel
 boto3
 bcrypt
+pyjwt
+python-dotenv

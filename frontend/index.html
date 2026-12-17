@@ -53,6 +53,8 @@
         .fail(respuesta => {
           if (respuesta.status === 401) {
             $(".mensaje").text("Correo o contraseña incorrectos")
+          } else if (respuesta.status === 429) {
+            $(".mensaje").text(respuesta.responseJSON.detail)
           } else {
             $(".mensaje").text("No se pudo conectar con la API, revisa que esté encendida")
           }

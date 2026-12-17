@@ -22,7 +22,7 @@
       <input type="email" id="correo" placeholder="nombre@correo.com" required>
 
       <p class="campo">Contraseña</p>
-      <input type="password" id="clave" placeholder="Mínimo 8 caracteres" minlength="8" required>
+      <input type="password" id="clave" placeholder="Mínimo 10 caracteres, con letras, números y un símbolo" minlength="10" required>
 
       <p class="mensaje"></p>
       <button type="submit" class="boton">Registrarse</button>
@@ -55,7 +55,7 @@
         })
         .fail(respuesta => {
           if (respuesta.status === 400) {
-            $(".mensaje").text("No se pudo crear la cuenta, revisa si el correo ya está registrado")
+            $(".mensaje").text(respuesta.responseJSON.detail)
           } else {
             $(".mensaje").text("No se pudo conectar con la API, revisa que esté encendida")
           }

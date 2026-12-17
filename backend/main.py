@@ -9,7 +9,7 @@ app = FastAPI(lifespan=create_all_table)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_methods=["GET", "POST", "PATCH"],
+    allow_methods=["GET", "POST", "PATCH", "DELETE"],
     allow_headers=["*"],
     allow_private_network=True,
 )

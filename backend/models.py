@@ -30,6 +30,8 @@ class Usuarios(SQLModel, table=True):
     clave: str
     rol: str = "Visitante"
     estado: str = "Activo"
+    intentos_fallidos: int = 0
+    bloqueado_hasta: datetime | None = None
 
 
 class Sesiones(SQLModel, table=True):
@@ -42,7 +44,7 @@ class Sesiones(SQLModel, table=True):
 class UsuariosCreate(SQLModel):
     nombre: str
     correo: str
-    clave: str = Field(min_length=8)
+    clave: str
 
 
 class UsuariosLogin(SQLModel):
